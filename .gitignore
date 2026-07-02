@@ -1,0 +1,16 @@
+# Java / Maven
+Camila/target/
+Camila/.mvn/wrapper/maven-wrapper.jar
+Camila/.idea/
+Camila/.vscode/
+
+# Angular / Node
+techstore-frontend/node_modules/
+techstore-frontend/dist/
+techstore-frontend/.angular/
+techstore-frontend/.vscode/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,6 @@
+.acciones { display: flex; gap: 6px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.empty-row { text-align: center; padding: 36px; color: #9e9e9e; font-size: 15px; }
+.modal-sm { max-width: 420px; }
+code { background: #f5f5f5; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+@media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }

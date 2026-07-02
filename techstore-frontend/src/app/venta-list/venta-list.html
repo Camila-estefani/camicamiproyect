@@ -1,0 +1,272 @@
+<!-- Alerta -->
+<div *ngIf="alerta" class="alert" [ngClass]="'alert-' + alerta.tipo">
+  <i class="fas" [ngClass]="{'fa-check-circle': alerta.tipo==='success', 'fa-exclamation-circle': alerta.tipo==='danger'}"></i>
+  {{ alerta.mensaje }}
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-title">
+    <i class="fas fa-shopping-cart"></i> Gestión de Ventas
+  </div>
+  <div class="toolbar-actions">
+    <button class="btn btn-success" (click)="abrirCrear()">
+      <i class="fas fa-plus"></i> Nueva Venta
+    </button>
+  </div>
+</div>
+
+<!-- Búsqueda -->
+<div class="search-bar">
+  <div class="search-input-wrap">
+    <i class="fas fa-search"></i>
+    <input type="text" class="form-control" placeholder="Buscar por comprobante, cliente o estado..."
+           [(ngModel)]="terminoBusqueda" (input)="filtrar()">
+  </div>
+  <span class="badge badge-info">{{ ventasFiltradas.length }} resultado(s)</span>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+  <div class="table-container" *ngIf="!cargando; else loadingTpl">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Comprobante</th>
+          <th>Tipo</th>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Subtotal</th>
+          <th>IGV</th>
+          <th>Total</th>
+          <th>Estado</th>
+          <th>Creado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let v of ventasFiltradas; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td><code>{{ v.nroComprobante }}</code></td>
+          <td><span class="badge badge-info">{{ v.tipoComprobante }}</span></td>
+          <td>{{ formatFecha(v.fechaVenta) }}</td>
+          <td>{{ v.nombreCliente }}</td>
+          <td>S/ {{ v.subtotal | number:'1.2-2' }}</td>
+          <td>S/ {{ v.igv | number:'1.2-2' }}</td>
+          <td><strong>S/ {{ v.total | number:'1.2-2' }}</strong></td>
+          <td>
+            <span class="badge" [ngClass]="badgeEstado(v.estado)">{{ v.estado }}</span>
+          </td>
+          <td>{{ formatFecha(v.fechaCreacion) }}</td>
+          <td class="acciones">
+            <button class="btn btn-info btn-sm" (click)="verDetalle(v)" title="Ver detalle">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" (click)="confirmarAnular(v)"
+                    [disabled]="v.estado === 'ANULADO'" title="Anular">
+              <i class="fas fa-ban"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="ventasFiltradas.length === 0">
+          <td colspan="11" class="empty-row">
+            <i class="fas fa-inbox"></i> No hay ventas para mostrar
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #loadingTpl>
+    <div class="spinner-overlay"><div class="spinner"></div></div>
+  </ng-template>
+</div>
+
+<!-- ══ MODAL NUEVA VENTA ══ -->
+<div class="modal-overlay" *ngIf="mostrarModal">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <h2><i class="fas fa-shopping-cart"></i> Nueva Venta</h2>
+      <button class="modal-close" (click)="cerrarModal()">×</button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nro. Comprobante *</label>
+          <input class="form-control" [ngClass]="{'is-invalid': f['nroComprobante'].touched && f['nroComprobante'].invalid}"
+                 formControlName="nroComprobante" placeholder="B001-00006">
+          <div class="invalid-feedback" *ngIf="f['nroComprobante'].touched && f['nroComprobante'].errors?.['required']">Obligatorio</div>
+        </div>
+        <div class="form-group">
+          <label>Tipo Comprobante *</label>
+          <select class="form-control" formControlName="tipoComprobante">
+            <option *ngFor="let t of tiposComprobante" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cliente *</label>
+          <select class="form-control" [ngClass]="{'is-invalid': f['idCliente'].touched && f['idCliente'].invalid}"
+                  formControlName="idCliente">
+            <option [ngValue]="null" disabled>Selecciona un cliente...</option>
+            <option *ngFor="let c of clientes" [ngValue]="c.idCliente">
+              {{ c.nombre }} {{ c.apellido || '' }} - {{ c.nroDocumento }}
+            </option>
+          </select>
+          <div class="invalid-feedback" *ngIf="f['idCliente'].touched && f['idCliente'].errors?.['required']">Obligatorio</div>
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select class="form-control" formControlName="estado">
+            <option *ngFor="let e of estados" [value]="e">{{ e }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Observación</label>
+        <input class="form-control" formControlName="observacion" placeholder="Notas opcionales...">
+      </div>
+
+      <!-- Agregar productos -->
+      <div class="detalle-section">
+        <h3><i class="fas fa-list"></i> Detalle de productos</h3>
+        <div class="detalle-form">
+          <select class="form-control" [(ngModel)]="productoSelId" [ngModelOptions]="{standalone: true}"
+                  (change)="onProductoChange()">
+            <option [ngValue]="null" disabled>Selecciona producto...</option>
+            <option *ngFor="let p of productos" [ngValue]="p.idProducto">
+              {{ p.nombre }} (S/ {{ p.precio | number:'1.2-2' }}) - Stock: {{ p.stock }}
+            </option>
+          </select>
+          <input type="number" class="form-control input-sm" [(ngModel)]="cantidadDetalle"
+                 [ngModelOptions]="{standalone: true}" min="1" placeholder="Cant.">
+          <input type="number" class="form-control input-sm" [(ngModel)]="precioDetalle"
+                 [ngModelOptions]="{standalone: true}" min="0.01" step="0.01" placeholder="Precio">
+          <button type="button" class="btn btn-primary" (click)="agregarDetalle()">
+            <i class="fas fa-plus"></i> Agregar
+          </button>
+        </div>
+
+        <!-- Tabla detalles -->
+        <table class="tabla-detalles" *ngIf="detalles.length > 0">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Precio Unit.</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of detalles; let i = index">
+              <td>{{ d.nombreProducto }}</td>
+              <td>{{ d.cantidad }}</td>
+              <td>S/ {{ d.precioUnitario | number:'1.2-2' }}</td>
+              <td>S/ {{ d.subtotal | number:'1.2-2' }}</td>
+              <td>
+                <button type="button" class="btn btn-danger btn-sm" (click)="quitarDetalle(i)">
+                  <i class="fas fa-times"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div *ngIf="detalles.length === 0" class="sin-detalles">
+          <i class="fas fa-cart-plus"></i> Agrega productos a la venta
+        </div>
+
+        <!-- Totales -->
+        <div class="totales" *ngIf="detalles.length > 0">
+          <div class="total-row"><span>Subtotal:</span><span>S/ {{ subtotalVenta | number:'1.2-2' }}</span></div>
+          <div class="total-row"><span>IGV (18%):</span><span>S/ {{ igvVenta | number:'1.2-2' }}</span></div>
+          <div class="total-row total-final"><span>TOTAL:</span><span>S/ {{ totalVenta | number:'1.2-2' }}</span></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-success" [disabled]="guardando">
+          <i class="fas" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+          {{ guardando ? 'Guardando...' : 'Registrar Venta' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ MODAL VER DETALLE ══ -->
+<div class="modal-overlay" *ngIf="mostrarDetalle && ventaDetalle">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <h2><i class="fas fa-receipt"></i> Venta {{ ventaDetalle.nroComprobante }}</h2>
+      <button class="modal-close" (click)="mostrarDetalle = false">×</button>
+    </div>
+
+    <div class="detalle-info">
+      <div class="info-grid">
+        <div><strong>Tipo:</strong> {{ ventaDetalle.tipoComprobante }}</div>
+        <div><strong>Fecha:</strong> {{ formatFecha(ventaDetalle.fechaVenta) }}</div>
+        <div><strong>Cliente:</strong> {{ ventaDetalle.nombreCliente }}</div>
+        <div>
+          <strong>Estado:</strong>
+          <span class="badge" [ngClass]="badgeEstado(ventaDetalle.estado)">{{ ventaDetalle.estado }}</span>
+        </div>
+        <div *ngIf="ventaDetalle.observacion"><strong>Obs.:</strong> {{ ventaDetalle.observacion }}</div>
+      </div>
+
+      <table class="tabla-detalles">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio Unit.</th>
+            <th>Descuento</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of ventaDetalle.detalles">
+            <td>{{ d.nombreProducto }}</td>
+            <td>{{ d.cantidad }}</td>
+            <td>S/ {{ d.precioUnitario | number:'1.2-2' }}</td>
+            <td>S/ {{ (d.descuento || 0) | number:'1.2-2' }}</td>
+            <td>S/ {{ d.subtotal | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="totales">
+        <div class="total-row"><span>Subtotal:</span><span>S/ {{ ventaDetalle.subtotal | number:'1.2-2' }}</span></div>
+        <div class="total-row"><span>IGV (18%):</span><span>S/ {{ ventaDetalle.igv | number:'1.2-2' }}</span></div>
+        <div class="total-row total-final"><span>TOTAL:</span><span>S/ {{ ventaDetalle.total | number:'1.2-2' }}</span></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="mostrarDetalle = false">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIRMAR ANULAR ══ -->
+<div class="modal-overlay" *ngIf="mostrarConfirmar">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h2><i class="fas fa-exclamation-triangle" style="color:#e53935"></i> Confirmar anulación</h2>
+      <button class="modal-close" (click)="mostrarConfirmar = false">×</button>
+    </div>
+    <p style="margin: 16px 0;">¿Deseas anular la venta <strong>{{ nroAnular }}</strong>?</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="mostrarConfirmar = false">Cancelar</button>
+      <button class="btn btn-danger" (click)="anular()">
+        <i class="fas fa-ban"></i> Anular
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,129 @@
+<!-- Alerta -->
+<div *ngIf="alerta" class="alert" [ngClass]="'alert-' + alerta.tipo">
+  <i class="fas" [ngClass]="{'fa-check-circle': alerta.tipo==='success', 'fa-exclamation-circle': alerta.tipo==='danger'}"></i>
+  {{ alerta.mensaje }}
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-title">
+    <i class="fas fa-tags"></i> Gestión de Categorías
+  </div>
+  <div class="toolbar-actions">
+    <button class="btn btn-success" (click)="abrirCrear()">
+      <i class="fas fa-plus"></i> Nueva Categoría
+    </button>
+  </div>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+  <div class="table-container" *ngIf="!cargando; else loadingTpl">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Estado</th>
+          <th>Fecha Creación</th>
+          <th>Fecha Actualización</th>
+          <th>Usuario Creación</th>
+          <th>Usuario Actualización</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of categorias; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td><strong>{{ c.nombre }}</strong></td>
+          <td>{{ c.descripcion || '-' }}</td>
+          <td>
+            <span class="badge" [ngClass]="c.activo ? 'badge-success' : 'badge-danger'">
+              {{ c.activo ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td>{{ formatFecha(c.fechaCreacion) }}</td>
+          <td>{{ formatFecha(c.fechaActualizacion) }}</td>
+          <td>{{ c.usuarioCreacion || '-' }}</td>
+          <td>{{ c.usuarioActualizacion || '-' }}</td>
+          <td class="acciones">
+            <button class="btn btn-warning btn-sm" (click)="abrirEditar(c)" title="Editar">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" (click)="confirmarEliminar(c)" title="Eliminar">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="categorias.length === 0">
+          <td colspan="9" class="empty-row">
+            <i class="fas fa-inbox"></i> No hay categorías registradas
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #loadingTpl>
+    <div class="spinner-overlay"><div class="spinner"></div></div>
+  </ng-template>
+</div>
+
+<!-- ══ MODAL CRUD ══ -->
+<div class="modal-overlay" *ngIf="mostrarModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>
+        <i class="fas" [ngClass]="modoEdicion ? 'fa-edit' : 'fa-plus-circle'"></i>
+        {{ modoEdicion ? 'Editar Categoría' : 'Nueva Categoría' }}
+      </h2>
+      <button class="modal-close" (click)="cerrarModal()">×</button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <div class="form-group">
+        <label>Nombre *</label>
+        <input class="form-control"
+               [ngClass]="{'is-invalid': f['nombre'].touched && f['nombre'].invalid}"
+               formControlName="nombre"
+               placeholder="Nombre de la categoría">
+        <div class="invalid-feedback" *ngIf="f['nombre'].touched && f['nombre'].errors?.['required']">
+          El nombre es obligatorio
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea class="form-control" formControlName="descripcion"
+                  rows="3" placeholder="Descripción opcional..."></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="guardando">
+          <i class="fas" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIRMAR ELIMINAR ══ -->
+<div class="modal-overlay" *ngIf="mostrarConfirmar">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h2><i class="fas fa-exclamation-triangle" style="color:#e53935"></i> Confirmar eliminación</h2>
+      <button class="modal-close" (click)="mostrarConfirmar = false">×</button>
+    </div>
+    <p style="margin: 16px 0;">
+      ¿Deseas eliminar la categoría <strong>{{ nombreEliminar }}</strong>?
+    </p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="mostrarConfirmar = false">Cancelar</button>
+      <button class="btn btn-danger" (click)="eliminar()">
+        <i class="fas fa-trash"></i> Eliminar
+      </button>
+    </div>
+  </div>
+</div>

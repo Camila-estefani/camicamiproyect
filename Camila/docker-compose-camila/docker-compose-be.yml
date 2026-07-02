@@ -1,0 +1,49 @@
+# =====================================================================
+# docker-compose-be.yml  —  TechStore BACKEND (Camila)
+# Levanta solo el contenedor del backend Spring Boot.
+# Requiere que la red externa 'techstore-network' ya exista.
+#
+# Comandos de uso:
+#   Iniciar:  docker compose -f docker-compose-camila/docker-compose-be.yml up --build -d
+#   Detener:  docker compose -f docker-compose-camila/docker-compose-be.yml down
+# =====================================================================
+
+version: '3.8'
+
+services:
+  techstore-app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+
+    # Imagen que subirás a Docker Hub
+    image: camila0814/techstore-backend:latest
+
+    container_name: techstore-backend-camila
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      DB_URL: "jdbc:sqlserver://mssql-server:1433;databaseName=techstore_db;encrypt=true;trustServerCertificate=true"
+      DB_USER: "sa"
+      DB_PASSWORD: "TechStore123!"
+      DB_DRIVER: "com.microsoft.sqlserver.jdbc.SQLServerDriver"
+      PORT: "8080"
+      SERVER_PORT: "8080"
+
+    networks:
+      - techstore-network
+
+    restart: on-failure
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/productos"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  techstore-network:
+    external: true   # La red la crea el docker-compose-db.yml

@@ -1,0 +1,36 @@
+<header class="header">
+  <div class="header-inner">
+    <!-- Logo -->
+    <a routerLink="/home" class="logo">
+      <i class="fas fa-microchip"></i>
+      <span>TechStore</span>
+    </a>
+
+    <!-- Nav desktop -->
+    <nav class="nav-links" [class.open]="menuOpen">
+      <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+        <i class="fas fa-home"></i> Inicio
+      </a>
+      <a routerLink="/productos" routerLinkActive="active">
+        <i class="fas fa-box"></i> Productos
+      </a>
+      <a routerLink="/categorias" routerLinkActive="active">
+        <i class="fas fa-tags"></i> Categorías
+      </a>
+      <a routerLink="/proveedores" routerLinkActive="active">
+        <i class="fas fa-truck"></i> Proveedores
+      </a>
+      <a routerLink="/clientes" routerLinkActive="active">
+        <i class="fas fa-users"></i> Clientes
+      </a>
+      <a routerLink="/ventas" routerLinkActive="active">
+        <i class="fas fa-shopping-cart"></i> Ventas
+      </a>
+    </nav>
+
+    <!-- Hamburger mobile -->
+    <button class="hamburger" (click)="toggleMenu()" aria-label="Menú">
+      <i class="fas" [class.fa-bars]="!menuOpen" [class.fa-times]="menuOpen"></i>
+    </button>
+  </div>
+</header>

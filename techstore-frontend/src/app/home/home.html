@@ -1,0 +1,92 @@
+<div class="home-container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-icon"><i class="fas fa-microchip"></i></div>
+    <h1>TechStore</h1>
+    <p>Sistema de Gestión de Productos</p>
+  </div>
+
+  <!-- Stats cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="fas fa-box"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ cargando ? '...' : totalProductos }}</span>
+        <span class="stat-label">Productos activos</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="fas fa-tags"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ totalCategorias }}</span>
+        <span class="stat-label">Categorías</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange"><i class="fas fa-truck"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ totalProveedores }}</span>
+        <span class="stat-label">Proveedores</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon teal"><i class="fas fa-users"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ totalClientes }}</span>
+        <span class="stat-label">Clientes</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="fas fa-shopping-cart"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">{{ totalVentas }}</span>
+        <span class="stat-label">Ventas registradas</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon gray"><i class="fas fa-database"></i></div>
+      <div class="stat-info">
+        <span class="stat-value">SQL Server</span>
+        <span class="stat-label">Base de datos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="quick-actions">
+    <h2>Acceso rápido</h2>
+    <div class="actions-grid">
+      <a routerLink="/productos" class="action-card">
+        <i class="fas fa-box"></i>
+        <span>Productos</span>
+        <p>Gestiona el inventario</p>
+      </a>
+      <a routerLink="/categorias" class="action-card">
+        <i class="fas fa-folder-open"></i>
+        <span>Categorías</span>
+        <p>Administra las categorías</p>
+      </a>
+      <a routerLink="/proveedores" class="action-card">
+        <i class="fas fa-truck"></i>
+        <span>Proveedores</span>
+        <p>Gestiona los proveedores</p>
+      </a>
+      <a routerLink="/clientes" class="action-card">
+        <i class="fas fa-users"></i>
+        <span>Clientes</span>
+        <p>Administra los clientes</p>
+      </a>
+      <a routerLink="/ventas" class="action-card">
+        <i class="fas fa-shopping-cart"></i>
+        <span>Ventas</span>
+        <p>Registra y consulta ventas</p>
+      </a>
+      <a routerLink="/productos" class="action-card">
+        <i class="fas fa-file-export"></i>
+        <span>Exportar</span>
+        <p>Descarga reportes PDF/Excel</p>
+      </a>
+    </div>
+  </div>
+</div>

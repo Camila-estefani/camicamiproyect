@@ -1,0 +1,226 @@
+<!-- Alerta -->
+<div *ngIf="alerta" class="alert" [ngClass]="'alert-' + alerta.tipo">
+  <i class="fas" [ngClass]="{'fa-check-circle': alerta.tipo==='success', 'fa-exclamation-circle': alerta.tipo==='danger'}"></i>
+  {{ alerta.mensaje }}
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="toolbar-title">
+    <i class="fas fa-box"></i> Gestión de Productos
+  </div>
+  <div class="toolbar-actions">
+    <button class="btn btn-success" (click)="abrirCrear()">
+      <i class="fas fa-plus"></i> Nuevo
+    </button>
+    <button class="btn btn-secondary" (click)="abrirImportar()">
+      <i class="fas fa-file-import"></i> Importar CSV
+    </button>
+    <button class="btn btn-warning" (click)="exportarExcel()">
+      <i class="fas fa-file-excel"></i> Excel
+    </button>
+    <button class="btn btn-danger" (click)="exportarPDF()">
+      <i class="fas fa-file-pdf"></i> PDF
+    </button>
+  </div>
+</div>
+
+<!-- Búsqueda -->
+<div class="search-bar">
+  <div class="search-input-wrap">
+    <i class="fas fa-search"></i>
+    <input type="text" class="form-control" placeholder="Buscar por código, nombre o categoría..."
+           [(ngModel)]="terminoBusqueda" (input)="filtrar()">
+  </div>
+  <span class="badge badge-info">{{ productosFiltrados.length }} resultado(s)</span>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+  <div class="table-container" *ngIf="!cargando; else loadingTpl">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Precio</th>
+          <th>Stock</th>
+          <th>Estado</th>
+          <th>Creado</th>
+          <th>Actualizado</th>
+          <th>Usuario</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of productosFiltrados; let i = index">
+          <td>{{ i + 1 }}</td>
+          <td><code>{{ p.codigo }}</code></td>
+          <td>{{ p.nombre }}</td>
+          <td><span class="badge badge-info">{{ p.nombreCategoria }}</span></td>
+          <td><strong>S/ {{ p.precio | number:'1.2-2' }}</strong></td>
+          <td>
+            <span class="badge" [ngClass]="p.stock === 0 ? 'badge-danger' : p.stock <= 5 ? 'badge-warning' : 'badge-success'">
+              {{ p.stock }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="p.activo ? 'badge-success' : 'badge-danger'">
+              {{ p.activo ? 'Activo' : 'Inactivo' }}
+            </span>
+          </td>
+          <td>{{ formatFecha(p.fechaCreacion) }}</td>
+          <td>{{ formatFecha(p.fechaActualizacion) }}</td>
+          <td>{{ p.usuarioCreacion }}</td>
+          <td class="acciones">
+            <button class="btn btn-warning btn-sm" (click)="abrirEditar(p)" title="Editar">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" (click)="confirmarEliminar(p)" title="Eliminar">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="productosFiltrados.length === 0">
+          <td colspan="11" class="empty-row">
+            <i class="fas fa-inbox"></i> No hay productos para mostrar
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="spinner-overlay"><div class="spinner"></div></div>
+  </ng-template>
+</div>
+
+<!-- ══ MODAL CRUD ══ -->
+<div class="modal-overlay" *ngIf="mostrarModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="fas" [ngClass]="modoEdicion ? 'fa-edit' : 'fa-plus-circle'"></i>
+        {{ modoEdicion ? 'Editar Producto' : 'Nuevo Producto' }}
+      </h2>
+      <button class="modal-close" (click)="cerrarModal()">×</button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Código *</label>
+          <input class="form-control" [ngClass]="{'is-invalid': f['codigo'].touched && f['codigo'].invalid}"
+                 formControlName="codigo" placeholder="PROD-001">
+          <div class="invalid-feedback" *ngIf="f['codigo'].touched && f['codigo'].errors?.['required']">Obligatorio</div>
+        </div>
+        <div class="form-group">
+          <label>Categoría *</label>
+          <select class="form-control" [ngClass]="{'is-invalid': f['idCategoria'].touched && f['idCategoria'].invalid}"
+                  formControlName="idCategoria">
+            <option [ngValue]="null" disabled>Selecciona...</option>
+            <option *ngFor="let c of categorias" [ngValue]="c.idCategoria">{{ c.nombre }}</option>
+          </select>
+          <div class="invalid-feedback" *ngIf="f['idCategoria'].touched && f['idCategoria'].errors?.['required']">Obligatorio</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Nombre *</label>
+        <input class="form-control" [ngClass]="{'is-invalid': f['nombre'].touched && f['nombre'].invalid}"
+               formControlName="nombre" placeholder="Nombre del producto">
+        <div class="invalid-feedback" *ngIf="f['nombre'].touched && f['nombre'].errors?.['required']">Obligatorio</div>
+      </div>
+
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea class="form-control" formControlName="descripcion" rows="2"
+                  placeholder="Descripción opcional..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Precio (S/) *</label>
+          <input type="number" class="form-control" [ngClass]="{'is-invalid': f['precio'].touched && f['precio'].invalid}"
+                 formControlName="precio" min="0.01" step="0.01" placeholder="0.00">
+          <div class="invalid-feedback" *ngIf="f['precio'].touched && f['precio'].errors?.['required']">Obligatorio</div>
+          <div class="invalid-feedback" *ngIf="f['precio'].touched && f['precio'].errors?.['min']">Debe ser mayor a 0</div>
+        </div>
+        <div class="form-group">
+          <label>Stock *</label>
+          <input type="number" class="form-control" [ngClass]="{'is-invalid': f['stock'].touched && f['stock'].invalid}"
+                 formControlName="stock" min="0" placeholder="0">
+          <div class="invalid-feedback" *ngIf="f['stock'].touched && f['stock'].errors?.['required']">Obligatorio</div>
+          <div class="invalid-feedback" *ngIf="f['stock'].touched && f['stock'].errors?.['min']">No puede ser negativo</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" [disabled]="guardando">
+          <i class="fas" [ngClass]="guardando ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIRMAR ELIMINAR ══ -->
+<div class="modal-overlay" *ngIf="mostrarConfirmar">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h2><i class="fas fa-exclamation-triangle" style="color:#e53935"></i> Confirmar eliminación</h2>
+      <button class="modal-close" (click)="mostrarConfirmar = false">×</button>
+    </div>
+    <p style="margin: 16px 0;">¿Deseas eliminar el producto <strong>{{ nombreEliminar }}</strong>?</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="mostrarConfirmar = false">Cancelar</button>
+      <button class="btn btn-danger" (click)="eliminar()">
+        <i class="fas fa-trash"></i> Eliminar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL IMPORTAR CSV ══ -->
+<div class="modal-overlay" *ngIf="mostrarImportar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="fas fa-file-import"></i> Importar productos CSV</h2>
+      <button class="modal-close" (click)="mostrarImportar = false">×</button>
+    </div>
+
+    <div class="alert alert-info">
+      <i class="fas fa-info-circle"></i>
+      <div>
+        <strong>Formato esperado:</strong><br>
+        <code>codigo, nombre, descripcion, precio, stock, idCategoria</code><br>
+        La primera fila es el encabezado (se omite).
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Seleccionar archivo .csv</label>
+      <input type="file" class="form-control" accept=".csv" (change)="onArchivoSeleccionado($event)">
+    </div>
+
+    <div *ngIf="resultadoImport.length > 0" class="alert alert-warning">
+      <div>
+        <strong>Errores encontrados:</strong>
+        <ul style="margin: 6px 0 0 16px;">
+          <li *ngFor="let e of resultadoImport">{{ e }}</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="mostrarImportar = false">Cerrar</button>
+      <button class="btn btn-primary" (click)="importarCSV()" [disabled]="!archivoCSV || importando">
+        <i class="fas" [ngClass]="importando ? 'fa-spinner fa-spin' : 'fa-upload'"></i>
+        {{ importando ? 'Importando...' : 'Importar' }}
+      </button>
+    </div>
+  </div>
+</div>
